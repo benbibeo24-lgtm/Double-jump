@@ -1,0 +1,80 @@
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- Xóa nút cũ để tránh lỗi
+if CoreGui:FindFirstChild("MM2_MegaJump") then
+    CoreGui:FindFirstChild("MM2_MegaJump"):Destroy()
+end
+
+-- Tạo giao diện
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MM2_MegaJump"
+screenGui.Parent = CoreGui
+screenGui.ResetOnSpawn = false
+
+-- 1. Tạo Nút (Đã chỉnh to hơn: 50x50)
+local jumpButton = Instance.new("TextButton")
+jumpButton.Name = "BigJumpBtn"
+jumpButton.Parent = screenGui
+jumpButton.Size = UDim2.new(0, 50, 0, 50) -- Chỉnh to nhỏ ở đây
+jumpButton.Position = UDim2.new(0.8, 0, 0.5, 0)
+jumpButton.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+jumpButton.BackgroundTransparency = 0.3
+jumpButton.Text = "JUMP" -- Chữ in đậm
+jumpButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+jumpButton.Font = Enum.Font.Arcade -- Font Pixel
+jumpButton.TextSize = 18
+jumpButton.ZIndex = 10
+
+-- 2. Viền xanh nước biển đậm hơn
+local uiStroke = Instance.new("UIStroke")
+uiStroke.Color = Color3.fromRGB(0, 0, 200)
+uiStroke.Thickness = 3
+uiStroke.Parent = jumpButton
+
+-- 3. Bo tròn
+local uiCorner = Instance.new("UICorner")
+uiCorner.CornerRadius = UDim.new(1, 0)
+uiCorner.Parent = jumpButton
+
+-- 4. Chức năng NHẢY TRÊN KHÔNG (Infinite Jump)
+jumpButton.MouseButton1Click:Connect(function()
+    local char = LocalPlayer.Character
+    if char and char:FindFirstChild("HumanoidRootPart") then
+        -- Tạo lực đẩy lên phía trên 50 unit (có thể chỉnh số 50 để nhảy cao hơn)
+        char.HumanoidRootPart.Velocity = Vector3.new(0, 50, 0)
+    end
+end)
+
+-- 5. Logic di chuyển nút (Dành cho Mobile/Arceus X)
+local dragging, dragInput, dragStart, startPos
+
+jumpButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = jumpButton.Position
+    end
+end)
+
+jumpButton.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        jumpButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+ 
